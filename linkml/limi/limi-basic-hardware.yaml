@@ -417,11 +417,13 @@ classes:
       numerical_aperture:
         description: The Numerical Aperture (NA) of this device expressed as a floating-point (real) number. NA can be calculated from the Angular Aperture (alpha) using the following formula, NA = n(sin alpha), and is a measure of how much of the incident light actually passes through this device. The larger the angular aperture, the more information this device can transmit. Expected range 0.02 - 1.5.
         range: float
+        minimum_value: 0.02
+        maximum_value: 1.5
         annotations:
           limi_tier: 3
         required: true
         notes:
-          - AK has not added a min max constraint because this range could expand.
+          - AK- (at least) The upper limit on the value constraint should be removed because this range could expand with new technology in lens making
       acceptance_angle:
         description: The angle within which the light beam produced by a Light Source may be coupled with the bound modes of this Light Guide.
         range: float
@@ -1274,7 +1276,7 @@ classes:
         annotations:
           limi_tier: 3
         notes:
-          - AK cahanged the name of this enum
+          - AK changed the name of this enum
       glass_code:
         description: If available, this field records the international Glass Code of the material that constitutes this Lens. The Glass Code designation is based on U.S. military standard MIL-G-174, and it consists of a six-digit number specifying the glass according to its Refractive Index nd at the Fraunhofer d- (or D3-) line, and its Abbe Number Vd also taken at that line. The resulting Glass Code is the value of nd-1 rounded to three digits, followed by Vd rounded to three digits, with all decimal points ignored. For example, BK7 has nd = 1.5168 and Vd = 64.17, giving a six-digit Glass Code of 517642.
         annotations:
