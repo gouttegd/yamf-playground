@@ -12,9 +12,7 @@ of the aforementioned RFC 8. At the time of this writing (mid-December 2026),
 this version (called “RFC 8v3”) has not yeen been integrated into the main
 OME-Zarr website.
 
-## Preliminary questions
-
-### Extension or new RFC?
+## Preliminary question: Extension or new RFC?
 
 > “I have an idea about an improvement to OME-Zarr; should I create an extension
 > or propose a new RFC?”
@@ -42,6 +40,22 @@ rather avoid unless there is a strong need for it.
 
 If what you want to do can be done by introducing new types, then you have in
 effect the choice of doing it either via an extension, or via a RFC.
+
+## Roadmap to an extension
+
+Creating an OME-Zarr extension involves the following steps (suggested order):
+
+1. Figure out the new type(s) the extension should define.
+2. Mint a globally unique ID for the extension.
+3. Decide the data structure of the new type(s).
+4. Write schemas to formally describe the type(s).
+5. Document the extension.
+6. Host the documentation and the schemas on a publicly available web server.
+7. Preparing the extension manifest.
+
+The rest of this document will address those steps.
+
+## Figuring out the type(s) the extension needs to define
 
 ### What kind of types can be added by an extension?
 
@@ -101,19 +115,6 @@ OME-Zarr alongside actual images) or representing images in a way that is
 completely different from what `multiscale` is doing. Just be careful not to do
 it whenever a custom trait would do what you need just as well.
 
-## Roadmap to an extension
-
-Creating an OME-Zarr extension involves the following steps (suggested order):
-
-1. Figure out the new type(s) the extension should define.
-2. Mint a globally unique ID for the extension.
-3. Decide the data structure of the new type(s).
-4. Write schemas to formally describe the type(s).
-5. Document the extension and its new type(s).
-6. Host the documentation and the schemas on a publicly available web server.
-
-For (1), refer to the [previous section](#preliminary-questions).
-
 ## Minting the extension ID
 
 This should be done early on since the extension ID will be an intrinsic part of
@@ -150,12 +151,7 @@ extension.
 Can’t be bothered to deal with namespace concerns? Generate a UUID and embed it
 into a `urn:uuid:` URI.
 
-## Designing and formalizing the types
-
-(This corresponds to steps 3 and 4 in the
-[suggested roadmap](#roadmap-to-an-extension).)
-
-You should keep in mind a few things when designing your custom type(s).
+## Designing the types
 
 ### Respect the extension point’s interface
 
@@ -172,6 +168,24 @@ as the `Node` interface, with `type` and `id` being required. The custom type
 may of course have other fields as needed for its specific purpose but it cannot
 remove any field from its corresponding interface.
 
+### Design your extension as if it were a part of the specification
+
+Regardless of whether you intend to submit your extension as a candidate for
+promotion into the specification, you should design it as if it were an integral
+part of the specification.
+
+This includes reasonably “minor” details such as ensuring you follow the casing
+convention proposed by RFC 15 (essentially, all field names should be in
+`snake_case`), and much more important considerations such as sharing the same
+concerns about interoperability across versions as the rest of the spec (as per
+RFC 13).
+
+This also includes reusing types from the specification whenever possible,
+rather than “reinventing the wheel”. For example, if you need, somewhere in one
+of your custom types, to reference another node anywhere in the fileset, you
+should use a Locator object (as defined by RFC 8) rather than coming up with an
+independent way of addressing nodes.
+
 ### Custom types can be arbitrarily complex
 
 Depending on what your extension is intended to do, its custom type(s) can be as
@@ -184,3 +198,104 @@ complex). That is, not all your extension’s data need to live _directly_ under
 your extension’s custom type. You can break down your data in as many smaller
 objects as you need, as long as all those objects are ultimately attached to
 your custom type.
+
+### Extensions can be extensible themselves
+
+An extension can define its own extension points. If you have a complex data
+structure with nested objects, any of the nested object can (but does not _have_
+to – it’s your decision) be an extension point, allowing other extensions (or
+future versions of your own extension) to add more object types that can be used
+at that point.
+
+If you want to allow any extension to add arbitrary data to one of your objects,
+make that object accept a `traits` field.
+
+## Formalizing the description of types
+
+All OME-Zarr extensions are required to come up with at least one formal schema
+that describes the extension’s custom type(s) in a machine-readable way.
+Currently, the specification allows [LinkML schemas](https://linkml.io/) and
+[JSON Schemas](https://json-schema.org/).
+
+We recommend that extensions be described primarily with a LinkML schema, since
+LinkML schemas
+
+- are more readable;
+- allow to express relationships between objects that can’t easily be expressed
+  with JSON Schemas;
+- can be used as source to generate JSON Schemas.
+
+> Full disclosure: the author of those lines is a contributor to the LinkML
+> project.
+
+## Documenting the extension
+
+The documentation of the extension should be primarily addressed to developers
+– the developers who will have to implement explicit support for your extension
+into their OME-Zarr libraries or applications. Essentially, the documentation
+should read as a fragment of the OME-Zarr specification itself.
+
+Depending on the scope and complexity of the extension, it can be as simple as a
+small Markdown-formatted README or as complex as a DocBook document of 100
+pages. In any case, it should explain every type defined by the extension,
+including what is the expected data structure, what are the possible values for
+every field, what are the extension points (if any), etc. For a _trait_ type, it
+should also indicate, if needed, on which kind of objects (e.g. OME-Zarr
+envelope or node) the trait should be used.
+
+## Publishing the extension’s documentation and schema(s)
+
+Once the [documentation](#documenting-the-extension) and the
+[schema(s)](#formalizing-the-description-of-types) are ready, they must be made
+publicly available somewhere on the Internet.
+
+_Where_ they are hosted does not really matter (as long as they are accessible),
+but you should keep in mind that they should remain available for as long as
+possible, because links in the extension manifest of an OME-Zarr fileset will
+exist for as long as the fileset itself exists – anyone reading that fileset,
+possibly 10 years after it was initially created, might need to access the
+documentation and/or the schema(s).
+
+Therefore, the files should be hosted in such a way that their URLs are stable
+for as long as possible, following the principles that
+[“Cool URIs don’t change”](https://www.w3.org/Provider/Style/URI). We recognise
+that sometimes, moving the hosting from one place to another, in a way that
+won’t necessarily allow for HTTP redirections to be put in place, will be
+necessary, but such moves should be avoided as much as possible.
+
+## Preparing the extension manifest
+
+The last step is to make sure that potential implementers of your extension have
+all the informations they need to fill the extension manifest. At this point,
+you should already have the [extension ID](#minting-the-extension-id) and the
+[links](#publishing-the-extensions-documentation-and-schemas) to the
+[documentation](#documenting-the-extension) and the
+[schema(s)](#formalizing-the-description-of-types).
+
+You still need:
+
+- a human-readable name and description for your extension;
+- a version number;
+- to decide whether your extension is `important` or not.
+
+There are no specific requirements regarding the version number, which can be of
+any form (e.g. `X.Y`, date-based, etc.). There is also no prescribed meaning to
+a version number (e.g., when to bump the “minor” version number and when to bump
+the “major” version, if you use a `major.minor` scheme).
+
+We do strongly recommend to follow a versioning policy similar to the one used
+by OME-Zarr itself (see RFC 13), in that a new “minor” version of your extension
+should not introduce any breaking change compared to any previous “minor”
+version from the same major branch. Furthermore, any new “major” version (a
+version that does introduce breaking changes) should have a distinct extension
+ID (making the new major version _de facto_ a new extension).
+
+Whatever versioning policy you use, it should be clearly announced in the
+extension’s documentation, so that implementers know what to expect (again,
+similarly to what OME-Zarr itself does).
+
+As for the `important` flag, its effect (if you set it to `true`) will be to
+mandate an OME-Zarr reader that does not explicitly support your extension to
+emit a warning upon reading an OME-Zarr fileset in which your extension is used,
+so that users are aware that an “important” extension is unsupported. Do use
+that flag sparingly.
